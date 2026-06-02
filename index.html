@@ -12,7 +12,6 @@
   <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;0,6..96,700;1,6..96,400;1,6..96,500&family=Jost:wght@300;400;500;600&family=Noto+Serif+JP:wght@300;400&display=swap" rel="stylesheet" />
 
   <!-- Libs (local – no CDN latency) -->
-  <script src="./libs/three.min.js"></script>
   <script src="./libs/gsap.min.js"></script>
   <script src="./libs/ScrollTrigger.min.js"></script>
   <script src="./libs/lenis.min.js"></script>
@@ -215,11 +214,26 @@
       overflow: hidden;
     }
 
-    #hero-canvas {
+    .hero-video-wrap {
       position: absolute;
       inset: 0;
+      overflow: hidden;
+    }
+    #hero-video {
       width: 100%;
       height: 100%;
+      object-fit: cover;
+      /* subtle desaturate so text stays legible */
+      filter: saturate(.7) brightness(.55);
+    }
+    /* dark vignette overlay on top of video */
+    .hero-video-wrap::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 50% 60%, transparent 30%, rgba(7,6,10,.7) 100%),
+        linear-gradient(to bottom, rgba(7,6,10,.35) 0%, rgba(7,6,10,.1) 40%, rgba(7,6,10,.6) 100%);
     }
 
     .hero-content {
@@ -612,15 +626,35 @@
 
     /* ── FIRE DIVIDER ─────────────────────────────────────── */
     #fire-divider {
-      height: 300px;
+      height: 260px;
       position: relative;
       overflow: hidden;
-      background: var(--black);
       display: flex;
       align-items: center;
       justify-content: center;
+      background:
+        radial-gradient(ellipse at 50% 100%, rgba(163,28,63,.35) 0%, transparent 65%),
+        radial-gradient(ellipse at 30% 80%, rgba(100,10,30,.25) 0%, transparent 50%),
+        radial-gradient(ellipse at 70% 90%, rgba(80,5,20,.2) 0%, transparent 50%),
+        var(--black);
     }
-    #fire-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    #fire-divider::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        90deg,
+        transparent 0px,
+        transparent 60px,
+        rgba(163,28,63,.03) 60px,
+        rgba(163,28,63,.03) 61px
+      );
+      animation: fireSway 8s ease-in-out infinite alternate;
+    }
+    @keyframes fireSway {
+      from { transform: skewY(-.3deg) scaleX(1); }
+      to   { transform: skewY(.3deg) scaleX(1.01); }
+    }
     .fire-text {
       position: relative;
       z-index: 2;
@@ -981,7 +1015,11 @@
 
 <!-- ── HERO ── -->
 <section id="hero" aria-label="Hero – Tanto Taste of Japan">
-  <canvas id="hero-canvas" aria-hidden="true"></canvas>
+  <div class="hero-video-wrap" aria-hidden="true">
+    <video id="hero-video" autoplay muted loop playsinline preload="auto">
+      <source src="./hero.mp4" type="video/mp4" />
+    </video>
+  </div>
   <div class="hero-content">
     <p class="hero-eyebrow">たんと — Soverato, Calabria</p>
     <h1 class="hero-title" aria-label="Tanto — Taste of Japan">
@@ -1134,7 +1172,6 @@
 
 <!-- ── FIRE DIVIDER ── -->
 <div id="fire-divider" aria-hidden="true">
-  <canvas id="fire-canvas"></canvas>
   <p class="fire-text">
     "La fiamma è <em>il maestro</em>.<br>Il coltello è il pennello."
   </p>
@@ -1409,201 +1446,17 @@ heroTl
   .to('.hero-scroll-hint', { opacity: 1, duration: 1, ease: 'power2.out' }, 1.8);
 
 
-/* ── HERO 3D CANVAS (Three.js) ───────────────────────── */
-(function initHeroCanvas() {
-  const canvas = document.getElementById('hero-canvas');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(55, canvas.clientWidth / canvas.clientHeight, 0.1, 100);
-  camera.position.z = 3;
-
-  // Create particles that form smoke/fire cloud
-  const count = 3000;
-  const positions = new Float32Array(count * 3);
-  const colors    = new Float32Array(count * 3);
-  const sizes     = new Float32Array(count);
-
-  const colorCrimson = new THREE.Color('#A31C3F');
-  const colorGold    = new THREE.Color('#C42850');
-  const colorSmoke   = new THREE.Color('#2a1018');
-
-  for (let i = 0; i < count; i++) {
-    const i3 = i * 3;
-    const r  = Math.random() * 2.5;
-    const θ  = Math.random() * Math.PI * 2;
-    const φ  = Math.acos(2 * Math.random() - 1);
-
-    positions[i3]     = r * Math.sin(φ) * Math.cos(θ);
-    positions[i3 + 1] = r * Math.sin(φ) * Math.sin(θ) * 0.6;
-    positions[i3 + 2] = r * Math.cos(φ);
-
-    const t = Math.random();
-    let c;
-    if (t < 0.3) c = colorCrimson;
-    else if (t < 0.5) c = colorGold;
-    else c = colorSmoke;
-
-    colors[i3]     = c.r;
-    colors[i3 + 1] = c.g;
-    colors[i3 + 2] = c.b;
-
-    sizes[i] = Math.random() * 3 + 1;
+/* ── VIDEO HERO PARALLAX ─────────────────────────────── */
+gsap.to('#hero-video', {
+  yPercent: 15,
+  ease: 'none',
+  scrollTrigger: {
+    trigger: '#hero',
+    start: 'top top',
+    end: 'bottom top',
+    scrub: true,
   }
-
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  geo.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
-
-  const mat = new THREE.PointsMaterial({
-    size: 0.04,
-    vertexColors: true,
-    transparent: true,
-    opacity: 0.7,
-    sizeAttenuation: true,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-  });
-
-  const particles = new THREE.Points(geo, mat);
-  scene.add(particles);
-
-  // Ambient light glow using a sphere
-  const glowGeo = new THREE.SphereGeometry(0.8, 32, 32);
-  const glowMat = new THREE.MeshBasicMaterial({
-    color: new THREE.Color('#6b1229'),
-    transparent: true,
-    opacity: 0.08,
-  });
-  const glow = new THREE.Mesh(glowGeo, glowMat);
-  scene.add(glow);
-
-  function resize() {
-    const w = canvas.parentElement.clientWidth;
-    const h = canvas.parentElement.clientHeight;
-    renderer.setSize(w, h, false);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-  }
-  resize();
-  window.addEventListener('resize', resize);
-
-  // Mouse parallax
-  let targetRX = 0, targetRY = 0;
-  document.addEventListener('mousemove', e => {
-    targetRX = (e.clientY / window.innerHeight - 0.5) * 0.4;
-    targetRY = (e.clientX / window.innerWidth  - 0.5) * 0.4;
-  });
-
-  let currentRX = 0, currentRY = 0;
-  const clock = new THREE.Clock();
-
-  function animate() {
-    requestAnimationFrame(animate);
-    const t = clock.getElapsedTime();
-
-    // Slow organic rotation
-    particles.rotation.y = t * 0.04;
-    particles.rotation.x = Math.sin(t * 0.03) * 0.2;
-
-    // Breathe / pulse
-    const scale = 1 + Math.sin(t * 0.6) * 0.04;
-    particles.scale.setScalar(scale);
-
-    // Mouse parallax
-    currentRX += (targetRX - currentRX) * 0.03;
-    currentRY += (targetRY - currentRY) * 0.03;
-    scene.rotation.x = currentRX;
-    scene.rotation.y = currentRY;
-
-    // Animate positions for turbulence
-    const pos = geo.attributes.position;
-    for (let i = 0; i < count; i += 6) {
-      const i3 = i * 3;
-      pos.array[i3 + 1] += Math.sin(t + i) * 0.0005;
-    }
-    pos.needsUpdate = true;
-
-    renderer.render(scene, camera);
-  }
-  animate();
-})();
-
-
-/* ── FIRE DIVIDER CANVAS ─────────────────────────────── */
-(function initFireCanvas() {
-  const canvas = document.getElementById('fire-canvas');
-  if (!canvas) return;
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-
-  const scene  = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(60, 2, 0.1, 100);
-  camera.position.z = 2.5;
-
-  const count2 = 1500;
-  const pos2   = new Float32Array(count2 * 3);
-  const col2   = new Float32Array(count2 * 3);
-  const vel    = new Float32Array(count2 * 3);
-
-  for (let i = 0; i < count2; i++) {
-    const i3 = i * 3;
-    pos2[i3]     = (Math.random() - .5) * 8;
-    pos2[i3 + 1] = (Math.random() - .5) * 2 - 1;
-    pos2[i3 + 2] = (Math.random() - .5) * 2;
-    vel[i3]      = (Math.random() - .5) * .002;
-    vel[i3 + 1]  = Math.random() * .015 + .003;
-    vel[i3 + 2]  = 0;
-
-    const t = Math.random();
-    if (t < .5) { col2[i3] = 0.7; col2[i3+1] = 0.1; col2[i3+2] = 0.0; }
-    else         { col2[i3] = 0.9; col2[i3+1] = 0.65; col2[i3+2] = 0.1; }
-  }
-
-  const geo2 = new THREE.BufferGeometry();
-  geo2.setAttribute('position', new THREE.BufferAttribute(pos2, 3));
-  geo2.setAttribute('color',    new THREE.BufferAttribute(col2, 3));
-
-  const mat2 = new THREE.PointsMaterial({
-    size: 0.06,
-    vertexColors: true,
-    transparent: true,
-    opacity: 0.6,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-  });
-
-  scene.add(new THREE.Points(geo2, mat2));
-
-  function resize2() {
-    const w = canvas.parentElement.clientWidth;
-    const h = canvas.parentElement.clientHeight;
-    renderer.setSize(w, h, false);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-  }
-  resize2();
-  window.addEventListener('resize', resize2);
-
-  function animateFire() {
-    requestAnimationFrame(animateFire);
-    const p = geo2.attributes.position.array;
-    for (let i = 0; i < count2; i++) {
-      const i3 = i * 3;
-      p[i3]     += vel[i3] + (Math.random() - .5) * .003;
-      p[i3 + 1] += vel[i3 + 1];
-      if (p[i3 + 1] > 2) {
-        p[i3]     = (Math.random() - .5) * 8;
-        p[i3 + 1] = -1.5;
-      }
-    }
-    geo2.attributes.position.needsUpdate = true;
-    renderer.render(scene, camera);
-  }
-  animateFire();
-})();
+});
 
 
 /* ── SCROLL REVEAL ───────────────────────────────────── */
@@ -1699,7 +1552,7 @@ document.querySelectorAll('.menu-card').forEach(card => {
 
 /* ── FIRE DIVIDER PARALLAX ───────────────────────────── */
 gsap.to('.fire-text', {
-  yPercent: -30,
+  yPercent: -20,
   ease: 'none',
   scrollTrigger: {
     trigger: '#fire-divider',
