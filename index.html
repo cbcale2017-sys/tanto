@@ -1,0 +1,1825 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tanto – Taste of Japan | Soverato</title>
+  <meta name="description" content="Un modo diverso di pensare il sushi, un modo diverso di degustare la carne. Tanto – Taste of Japan, Soverato (CZ)." />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;0,6..96,700;1,6..96,400;1,6..96,500&family=Jost:wght@300;400;500;600&family=Noto+Serif+JP:wght@300;400&display=swap" rel="stylesheet" />
+
+  <!-- Three.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- GSAP + ScrollTrigger -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <!-- Lenis Smooth Scroll -->
+  <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.34/bundled/lenis.min.js"></script>
+
+  <style>
+    /* ── RESET & BASE ─────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --black:          #07060a;
+      --obsidian:       #0e0b0f;
+      --charcoal:       #18121a;
+      --ash:            #2c1f2e;
+      --muted:          #5c4d5e;
+      --silver:         #9e8fa0;
+      --cream:          #e8ddd4;        /* warm beige del logo */
+      --gold:           #A31C3F;        /* crimson brand principale */
+      --gold-dim:       #6b1229;        /* crimson scuro */
+      --crimson:        #A31C3F;
+      --crimson-bright: #C42850;
+      --crimson-deep:   #6b1229;
+      --navy:           #1E2A3A;        /* navy del wordmark TANTŌ */
+      --font-head: 'Bodoni Moda', Georgia, serif;
+      --font-jp:   'Noto Serif JP', serif;
+      --font-body: 'Jost', sans-serif;
+    }
+
+    html { scroll-behavior: auto; }
+
+    body {
+      background: var(--black);
+      color: var(--cream);
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.7;
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    /* ── CUSTOM CURSOR ────────────────────────────────────── */
+    #cursor-dot, #cursor-ring {
+      position: fixed;
+      top: 0; left: 0;
+      pointer-events: none;
+      z-index: 9999;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+    }
+    #cursor-dot {
+      width: 6px; height: 6px;
+      background: var(--crimson-bright);
+    }
+    #cursor-ring {
+      width: 36px; height: 36px;
+      border: 1px solid rgba(163,28,63,.5);
+      transition: width .3s, height .3s, border-color .3s;
+    }
+    body:has(a:hover) #cursor-ring,
+    body:has(button:hover) #cursor-ring {
+      width: 56px; height: 56px;
+      border-color: var(--crimson-bright);
+    }
+
+    /* ── SCROLLBAR ────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-track { background: var(--black); }
+    ::-webkit-scrollbar-thumb { background: var(--crimson-deep); border-radius: 2px; }
+
+    /* ── NOISE OVERLAY ────────────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='1'/%3E%3C/svg%3E");
+      opacity: .025;
+      pointer-events: none;
+      z-index: 9998;
+    }
+
+    /* ── NAVIGATION ───────────────────────────────────────── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.5rem 3rem;
+      transition: background .5s, backdrop-filter .5s, padding .4s;
+    }
+    nav.scrolled {
+      background: rgba(7,6,10,.88);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      padding: 1rem 3rem;
+      border-bottom: 1px solid rgba(163,28,63,.15);
+    }
+    .nav-logo {
+      text-decoration: none;
+      opacity: 0;
+      display: flex;
+      align-items: center;
+    }
+    .nav-logo-img {
+      height: 72px;
+      width: 72px;
+      display: block;
+      transition: opacity .3s;
+    }
+    .nav-logo:hover .nav-logo-img { opacity: .85; }
+    .nav-links {
+      display: flex;
+      gap: 2.5rem;
+      list-style: none;
+    }
+    .nav-links a {
+      font-size: .75rem;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: var(--silver);
+      text-decoration: none;
+      transition: color .3s;
+      opacity: 0;
+    }
+    .nav-links a:hover { color: var(--crimson-bright); }
+    .nav-cta {
+      font-size: .75rem;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      color: var(--cream);
+      background: var(--crimson);
+      border: none;
+      padding: .65rem 1.6rem;
+      cursor: pointer;
+      font-family: var(--font-body);
+      font-weight: 500;
+      transition: background .3s, transform .2s;
+      opacity: 0;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .nav-cta:hover { background: var(--crimson-bright); transform: translateY(-1px); }
+
+    /* Hamburger */
+    .nav-hamburger {
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      cursor: pointer;
+      padding: 8px;
+      background: transparent;
+      border: none;
+      outline: none;
+    }
+    .nav-hamburger span {
+      display: block;
+      width: 28px; height: 2px;
+      background: var(--crimson-bright);
+      border-radius: 1px;
+      transition: transform .3s, opacity .3s;
+      box-shadow: 0 0 6px rgba(196,40,80,.6);
+    }
+
+    /* ── MOBILE NAV ───────────────────────────────────────── */
+    .mobile-nav {
+      position: fixed;
+      inset: 0;
+      background: var(--obsidian);
+      z-index: 99;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2.5rem;
+      transform: translateX(100%);
+      transition: transform .6s cubic-bezier(.76,0,.24,1);
+    }
+    .mobile-nav.open { transform: translateX(0); }
+    .mobile-nav a {
+      font-family: var(--font-head);
+      font-size: 2.5rem;
+      color: var(--cream);
+      text-decoration: none;
+      letter-spacing: .05em;
+      transition: color .3s;
+    }
+    .mobile-nav a:hover { color: var(--crimson-bright); }
+
+    /* ── SECTIONS ─────────────────────────────────────────── */
+    section { position: relative; }
+
+    /* ── HERO ─────────────────────────────────────────────── */
+    #hero {
+      height: 100vh;
+      min-height: 700px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    #hero-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      padding: 0 1.5rem;
+    }
+
+    .hero-eyebrow {
+      font-family: var(--font-jp);
+      font-size: .75rem;
+      letter-spacing: .5em;
+      color: var(--crimson-bright);
+      text-transform: uppercase;
+      opacity: 0;
+      transform: translateY(20px);
+      margin-bottom: 1.5rem;
+    }
+    .hero-title {
+      font-family: var(--font-head);
+      font-size: clamp(4rem, 12vw, 10rem);
+      font-weight: 400;
+      line-height: .9;
+      letter-spacing: -.02em;
+      color: var(--cream);
+      overflow: hidden;
+    }
+    .hero-title .line {
+      display: block;
+      overflow: hidden;
+    }
+    .hero-title .line span {
+      display: block;
+      transform: translateY(110%);
+    }
+    .hero-title .line.italic { font-style: italic; color: var(--crimson-bright); }
+
+    .hero-sub {
+      margin-top: 2rem;
+      font-size: clamp(.85rem, 2vw, 1rem);
+      font-weight: 300;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: var(--silver);
+      opacity: 0;
+      transform: translateY(20px);
+    }
+
+    .hero-actions {
+      margin-top: 3rem;
+      display: flex;
+      gap: 1.2rem;
+      justify-content: center;
+      flex-wrap: wrap;
+      opacity: 0;
+      transform: translateY(20px);
+    }
+
+    .btn-primary {
+      padding: .85rem 2.4rem;
+      background: var(--crimson);
+      color: var(--cream);
+      font-family: var(--font-body);
+      font-size: .78rem;
+      font-weight: 600;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      transition: background .3s, transform .2s, box-shadow .3s;
+      display: inline-block;
+    }
+    .btn-primary:hover {
+      background: var(--crimson-bright);
+      transform: translateY(-2px);
+      box-shadow: 0 12px 40px rgba(163,28,63,.4);
+    }
+
+    .btn-ghost {
+      padding: .85rem 2.4rem;
+      background: transparent;
+      color: var(--cream);
+      font-family: var(--font-body);
+      font-size: .78rem;
+      font-weight: 500;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      text-decoration: none;
+      border: 1px solid rgba(232,221,212,.2);
+      cursor: pointer;
+      transition: border-color .3s, color .3s, transform .2s;
+      display: inline-block;
+    }
+    .btn-ghost:hover {
+      border-color: var(--crimson-bright);
+      color: var(--crimson-bright);
+      transform: translateY(-2px);
+    }
+
+    .hero-scroll-hint {
+      position: absolute;
+      bottom: 2.5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: .6rem;
+      opacity: 0;
+      z-index: 2;
+    }
+    .hero-scroll-hint span {
+      font-size: .65rem;
+      letter-spacing: .3em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .scroll-line {
+      width: 1px;
+      height: 50px;
+      background: linear-gradient(to bottom, var(--crimson-bright), transparent);
+      animation: scrollPulse 2s ease-in-out infinite;
+    }
+    @keyframes scrollPulse {
+      0%,100% { opacity: .3; transform: scaleY(1); }
+      50% { opacity: 1; transform: scaleY(1.1); }
+    }
+
+    /* ── MARQUEE ──────────────────────────────────────────── */
+    .marquee-section {
+      overflow: hidden;
+      border-top: 1px solid rgba(163,28,63,.18);
+      border-bottom: 1px solid rgba(163,28,63,.18);
+      padding: 1.4rem 0;
+      background: var(--charcoal);
+    }
+    .marquee-track {
+      display: flex;
+      gap: 3rem;
+      white-space: nowrap;
+      animation: marquee 30s linear infinite;
+    }
+    .marquee-track:hover { animation-play-state: paused; }
+    @keyframes marquee {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+    .marquee-item {
+      display: flex;
+      align-items: center;
+      gap: 1.2rem;
+      font-size: .72rem;
+      letter-spacing: .25em;
+      text-transform: uppercase;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .marquee-dot { width: 4px; height: 4px; background: var(--crimson-bright); border-radius: 50%; }
+
+    /* ── CONCEPT ──────────────────────────────────────────── */
+    #concept {
+      padding: 10rem 3rem;
+      max-width: 1400px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6rem;
+      align-items: center;
+    }
+    .concept-label {
+      font-size: .7rem;
+      letter-spacing: .4em;
+      text-transform: uppercase;
+      color: var(--crimson-bright);
+      margin-bottom: 1.5rem;
+      opacity: 0;
+    }
+    .concept-title {
+      font-family: var(--font-head);
+      font-size: clamp(2.2rem, 4vw, 3.8rem);
+      font-weight: 400;
+      line-height: 1.1;
+      color: var(--cream);
+      margin-bottom: 2rem;
+    }
+    .concept-title em { font-style: italic; color: var(--gold); }
+    .concept-body {
+      font-size: 1.05rem;
+      font-weight: 300;
+      color: var(--silver);
+      line-height: 1.85;
+      margin-bottom: 2.5rem;
+    }
+
+    .concept-visual {
+      position: relative;
+      overflow: hidden;
+    }
+    .concept-img-wrap {
+      aspect-ratio: 3/4;
+      background: var(--charcoal);
+      overflow: hidden;
+      position: relative;
+    }
+    /* Decorative gradient placeholder for food imagery */
+    .concept-img-wrap::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 60% 40%, rgba(163,28,63,.4) 0%, rgba(7,6,10,0) 70%),
+                  radial-gradient(ellipse at 30% 70%, rgba(107,18,41,.2) 0%, transparent 60%),
+                  linear-gradient(160deg, #1a050e 0%, #0e0b0f 100%);
+    }
+    .concept-img-wrap::after {
+      content: '肉';
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-jp);
+      font-size: 12rem;
+      color: rgba(163,28,63,.08);
+      font-weight: 300;
+    }
+    .concept-accent-line {
+      position: absolute;
+      top: -1px; left: 3rem;
+      width: 1px; height: 6rem;
+      background: var(--crimson);
+      transform-origin: top;
+    }
+
+    .concept-stats {
+      display: flex;
+      gap: 3rem;
+      margin-top: 2.5rem;
+    }
+    .stat-item {}
+    .stat-number {
+      font-family: var(--font-head);
+      font-size: 2.8rem;
+      font-weight: 400;
+      color: var(--crimson-bright);
+      line-height: 1;
+    }
+    .stat-label {
+      font-size: .72rem;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: .3rem;
+    }
+
+    /* ── DIVIDER ──────────────────────────────────────────── */
+    .section-divider {
+      width: 1px;
+      height: 80px;
+      background: linear-gradient(to bottom, transparent, var(--crimson-deep), transparent);
+      margin: 0 auto;
+    }
+
+    /* ── MENU ─────────────────────────────────────────────── */
+    #menu {
+      padding: 8rem 3rem 10rem;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+    .section-header {
+      text-align: center;
+      margin-bottom: 5rem;
+    }
+    .section-eyebrow {
+      font-size: .7rem;
+      letter-spacing: .5em;
+      text-transform: uppercase;
+      color: var(--crimson-bright);
+      margin-bottom: 1rem;
+      display: block;
+    }
+    .section-title {
+      font-family: var(--font-head);
+      font-size: clamp(2.5rem, 5vw, 4.5rem);
+      font-weight: 400;
+      color: var(--cream);
+      line-height: 1.05;
+    }
+    .section-title em { font-style: italic; color: var(--gold); }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.5px;
+      background: rgba(163,28,63,.1);
+    }
+
+    .menu-card {
+      position: relative;
+      background: var(--obsidian);
+      padding: 3.5rem 3rem;
+      overflow: hidden;
+      cursor: pointer;
+      transition: background .4s;
+    }
+    .menu-card:hover { background: #111; }
+
+    /* 3D tilt via JS */
+    .menu-card-inner {
+      transform-style: preserve-3d;
+      transition: transform .15s ease-out;
+    }
+
+    .menu-card::before {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 2px;
+      background: var(--crimson);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform .5s cubic-bezier(.76,0,.24,1);
+    }
+    .menu-card:hover::before { transform: scaleX(1); }
+
+    /* Shimmer on hover */
+    .menu-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at var(--mx,50%) var(--my,50%), rgba(163,28,63,.1) 0%, transparent 60%);
+      opacity: 0;
+      transition: opacity .4s;
+      pointer-events: none;
+    }
+    .menu-card:hover::after { opacity: 1; }
+
+    .menu-card-num {
+      font-family: var(--font-head);
+      font-size: .75rem;
+      letter-spacing: .3em;
+      color: var(--crimson);
+      margin-bottom: 1.5rem;
+      display: block;
+    }
+    .menu-card-jp {
+      font-family: var(--font-jp);
+      font-size: .85rem;
+      color: var(--muted);
+      display: block;
+      margin-bottom: .5rem;
+      letter-spacing: .15em;
+    }
+    .menu-card-title {
+      font-family: var(--font-head);
+      font-size: clamp(1.5rem, 2.5vw, 2.2rem);
+      font-weight: 400;
+      color: var(--cream);
+      line-height: 1.15;
+      margin-bottom: 1rem;
+    }
+    .menu-card-desc {
+      font-size: .9rem;
+      font-weight: 300;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+    .menu-card-arrow {
+      position: absolute;
+      bottom: 2.5rem; right: 2.5rem;
+      width: 40px; height: 40px;
+      border: 1px solid rgba(163,28,63,.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: translate(8px, 8px);
+      transition: opacity .3s, transform .3s;
+    }
+    .menu-card:hover .menu-card-arrow {
+      opacity: 1;
+      transform: translate(0,0);
+    }
+    .menu-card-arrow svg { width: 16px; height: 16px; fill: none; stroke: var(--crimson-bright); stroke-width: 1.5; }
+
+    /* Large card spanning 2 cols */
+    .menu-card.wide { grid-column: span 2; }
+    .menu-card.wide .menu-card-title { font-size: clamp(2rem, 4vw, 3.2rem); }
+
+    /* ── FIRE DIVIDER ─────────────────────────────────────── */
+    #fire-divider {
+      height: 300px;
+      position: relative;
+      overflow: hidden;
+      background: var(--black);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #fire-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .fire-text {
+      position: relative;
+      z-index: 2;
+      font-family: var(--font-head);
+      font-size: clamp(1.5rem, 3vw, 2.2rem);
+      font-style: italic;
+      color: var(--cream);
+      text-align: center;
+      letter-spacing: .05em;
+    }
+    .fire-text em { color: var(--gold); font-style: normal; }
+
+    /* ── EXPERIENCE ───────────────────────────────────────── */
+    #experience {
+      padding: 8rem 3rem;
+      max-width: 1400px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5rem;
+      align-items: center;
+    }
+    .exp-visual {
+      position: relative;
+    }
+    .exp-img-wrap {
+      aspect-ratio: 1;
+      background: var(--charcoal);
+      overflow: hidden;
+      position: relative;
+    }
+    .exp-img-wrap::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 30%, rgba(163,28,63,.25) 0%, transparent 60%),
+                  radial-gradient(ellipse at 80% 80%, rgba(163,28,63,.35) 0%, rgba(7,6,10,0) 70%),
+                  linear-gradient(200deg, #1a0510 0%, #0e0b0f 100%);
+    }
+    .exp-img-wrap::after {
+      content: '炎';
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-jp);
+      font-size: 16rem;
+      color: rgba(163,28,63,.1);
+      font-weight: 300;
+    }
+    .exp-badge {
+      position: absolute;
+      top: -1.5rem; right: -1.5rem;
+      width: 110px; height: 110px;
+      background: var(--crimson);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transform: rotate(12deg);
+    }
+    .exp-badge strong {
+      font-family: var(--font-head);
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--cream);
+      line-height: 1;
+    }
+    .exp-badge span {
+      font-size: .6rem;
+      font-weight: 600;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      color: rgba(232,221,212,.8);
+    }
+
+    .exp-content {}
+    .exp-features {
+      list-style: none;
+      margin-top: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+    }
+    .exp-features li {
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      font-size: .95rem;
+      font-weight: 300;
+      color: var(--silver);
+    }
+    .exp-features li::before {
+      content: '';
+      width: 20px; height: 1px;
+      background: var(--crimson);
+      margin-top: .7rem;
+      flex-shrink: 0;
+    }
+
+    /* ── REVIEWS ──────────────────────────────────────────── */
+    #reviews {
+      padding: 8rem 0;
+      overflow: hidden;
+      background: var(--charcoal);
+      border-top: 1px solid rgba(163,28,63,.12);
+      border-bottom: 1px solid rgba(163,28,63,.12);
+    }
+    #reviews .section-header {
+      padding: 0 3rem;
+      margin-bottom: 4rem;
+    }
+    .reviews-marquee-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+    .reviews-track {
+      display: flex;
+      gap: 1.5rem;
+      white-space: nowrap;
+      animation: reviewsScroll 40s linear infinite;
+    }
+    .reviews-track.reverse { animation-direction: reverse; animation-duration: 50s; }
+    .reviews-track:hover { animation-play-state: paused; }
+    @keyframes reviewsScroll {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+    .review-card {
+      flex-shrink: 0;
+      width: 380px;
+      background: var(--obsidian);
+      border: 1px solid rgba(163,28,63,.1);
+      padding: 2.5rem;
+      white-space: normal;
+    }
+    .review-stars {
+      display: flex;
+      gap: .3rem;
+      margin-bottom: 1.2rem;
+    }
+    .review-stars svg {
+      width: 14px; height: 14px;
+      fill: var(--crimson-bright);
+    }
+    .review-text {
+      font-family: var(--font-head);
+      font-size: 1rem;
+      font-style: italic;
+      font-weight: 400;
+      color: var(--cream);
+      line-height: 1.65;
+      margin-bottom: 1.5rem;
+    }
+    .review-author {
+      font-size: .72rem;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* ── INFO & ORARI ─────────────────────────────────────── */
+    #info {
+      padding: 8rem 3rem;
+      max-width: 1400px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 6rem;
+      align-items: start;
+    }
+    .info-map {
+      aspect-ratio: 4/3;
+      background: var(--charcoal);
+      position: relative;
+      overflow: hidden;
+    }
+    .info-map iframe {
+      width: 100%; height: 100%;
+      border: none;
+      filter: invert(90%) hue-rotate(180deg) saturate(.6) brightness(.9);
+    }
+    .info-map::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border: 1px solid rgba(163,28,63,.2);
+      pointer-events: none;
+    }
+
+    .info-content {}
+    .info-title {
+      font-family: var(--font-head);
+      font-size: 2.2rem;
+      font-weight: 400;
+      color: var(--cream);
+      margin-bottom: 2.5rem;
+    }
+    .info-row {
+      display: flex;
+      gap: 1.2rem;
+      align-items: flex-start;
+      padding: 1.2rem 0;
+      border-bottom: 1px solid rgba(163,28,63,.08);
+    }
+    .info-icon {
+      width: 18px; height: 18px;
+      flex-shrink: 0;
+      margin-top: 3px;
+    }
+    .info-icon svg { width: 100%; height: 100%; stroke: var(--crimson-bright); fill: none; stroke-width: 1.5; }
+    .info-row-label {
+      font-size: .68rem;
+      letter-spacing: .25em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: .3rem;
+    }
+    .info-row-val {
+      font-size: .95rem;
+      color: var(--cream);
+      font-weight: 300;
+    }
+
+    .orari-grid {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: .4rem 2rem;
+      margin-top: 1.5rem;
+    }
+    .orari-day {
+      font-size: .85rem;
+      font-weight: 300;
+      color: var(--silver);
+    }
+    .orari-time {
+      font-size: .85rem;
+      color: var(--cream);
+      text-align: right;
+    }
+    .orari-closed { color: var(--muted); }
+
+    .info-cta-group {
+      display: flex;
+      flex-direction: column;
+      gap: .8rem;
+      margin-top: 2.5rem;
+    }
+
+    /* ── FOOTER ───────────────────────────────────────────── */
+    footer {
+      border-top: 1px solid rgba(163,28,63,.1);
+      padding: 3rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      max-width: 1400px;
+      margin: 0 auto;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .footer-logo {
+      font-family: var(--font-head);
+      font-size: 1.1rem;
+      letter-spacing: .1em;
+      color: var(--cream);
+    }
+    .footer-copy {
+      font-size: .72rem;
+      color: var(--muted);
+      letter-spacing: .1em;
+    }
+    .footer-links {
+      display: flex;
+      gap: 2rem;
+      list-style: none;
+    }
+    .footer-links a {
+      font-size: .72rem;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color .3s;
+    }
+    .footer-links a:hover { color: var(--crimson-bright); }
+
+    /* ── REVEAL HELPERS ───────────────────────────────────── */
+    .reveal { opacity: 0; transform: translateY(40px); }
+
+    /* ── RESPONSIVE ───────────────────────────────────────── */
+    @media (max-width: 1024px) {
+      #concept, #experience, #info {
+        grid-template-columns: 1fr;
+        gap: 3rem;
+      }
+      .menu-grid {
+        grid-template-columns: 1fr;
+      }
+      .menu-card.wide { grid-column: span 1; }
+      nav { padding: 1.2rem 1.5rem; }
+      nav.scrolled { padding: .9rem 1.5rem; }
+      .nav-links, .nav-cta { display: none; }
+      .nav-hamburger { display: flex; }
+    }
+
+    @media (max-width: 640px) {
+      #concept, #experience, #info { padding: 5rem 1.5rem; }
+      #menu { padding: 5rem 1.5rem; }
+      footer { flex-direction: column; text-align: center; }
+      .hero-actions { flex-direction: column; align-items: center; }
+      .concept-stats { gap: 2rem; }
+      .review-card { width: 300px; }
+      .exp-badge { width: 85px; height: 85px; right: -.5rem; top: -.5rem; }
+      .exp-badge strong { font-size: 1.5rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .marquee-track, .reviews-track { animation: none; }
+      .scroll-line { animation: none; }
+      * { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── CUSTOM CURSOR ── -->
+<div id="cursor-dot"></div>
+<div id="cursor-ring"></div>
+
+<!-- ── MOBILE NAV ── -->
+<div class="mobile-nav" id="mobile-nav" role="dialog" aria-modal="true" aria-label="Menu di navigazione">
+  <a href="#concept" onclick="closeMobileNav()">Il Concetto</a>
+  <a href="#menu" onclick="closeMobileNav()">Il Menu</a>
+  <a href="#reviews" onclick="closeMobileNav()">Recensioni</a>
+  <a href="#info" onclick="closeMobileNav()">Dove Siamo</a>
+  <a href="https://www.thefork.it/ristorante/tanto-taste-of-japan-soverato-r783945" target="_blank" rel="noopener" class="btn-primary" style="font-size:.8rem;margin-top:1rem;" onclick="closeMobileNav()">Prenota un Tavolo</a>
+</div>
+
+<!-- ── NAVIGATION ── -->
+<nav id="nav" role="navigation" aria-label="Navigazione principale">
+  <a href="#" class="nav-logo" aria-label="Tanto – Taste of Japan">
+    <canvas id="logo-canvas" class="nav-logo-img" aria-label="Tanto – Taste of Japan logo"></canvas>
+  </a>
+  <ul class="nav-links" role="list">
+    <li><a href="#concept">Il Concetto</a></li>
+    <li><a href="#menu">Il Menu</a></li>
+    <li><a href="#reviews">Recensioni</a></li>
+    <li><a href="#info">Dove Siamo</a></li>
+  </ul>
+  <a href="https://www.thefork.it/ristorante/tanto-taste-of-japan-soverato-r783945" target="_blank" rel="noopener" class="nav-cta" aria-label="Prenota un tavolo su TheFork">Prenota</a>
+  <button class="nav-hamburger" id="hamburger-btn" aria-label="Apri menu" aria-expanded="false" aria-controls="mobile-nav">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+
+<!-- ── HERO ── -->
+<section id="hero" aria-label="Hero – Tanto Taste of Japan">
+  <canvas id="hero-canvas" aria-hidden="true"></canvas>
+  <div class="hero-content">
+    <p class="hero-eyebrow">たんと — Soverato, Calabria</p>
+    <h1 class="hero-title" aria-label="Tanto — Taste of Japan">
+      <span class="line"><span>Tanto</span></span>
+      <span class="line italic"><span>Taste of Japan</span></span>
+    </h1>
+    <p class="hero-sub">Un modo diverso di pensare il sushi.<br>Un modo diverso di degustare la carne.</p>
+    <div class="hero-actions">
+      <a href="https://www.thefork.it/ristorante/tanto-taste-of-japan-soverato-r783945" target="_blank" rel="noopener" class="btn-primary">Prenota un Tavolo</a>
+      <a href="tel:+393334855797" class="btn-ghost">Chiama Ora</a>
+    </div>
+  </div>
+  <div class="hero-scroll-hint" aria-hidden="true">
+    <span>Scopri</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- ── MARQUEE ── -->
+<div class="marquee-section" aria-hidden="true">
+  <div class="marquee-track" id="marquee-track">
+    <!-- duplicated for infinite loop -->
+    <span class="marquee-item"><span class="marquee-dot"></span>Sushi di Carne</span>
+    <span class="marquee-item"><span class="marquee-dot"></span>Tagliata di Picanha</span>
+    <span class="marquee-item"><span class="marquee-dot"></span>Pulled Pork</span>
+    <span class="marquee-item"><span class="marquee-dot"></span>Carpaccio Pregiato</span>
+    <span class="marquee-item"><span class="marquee-dot"></span>Filosofia Wagyu</span>
+    <span class="marquee-item"><span class="marquee-dot"></span>Soverato · Calabria</span>
+    <span class="marquee-item"><span class="marquee-dot"></span>Taste of Japan</span>
+    <span class="marquee-item"><span class="marquee-dot"></span>Sushi di Carne</span>
+    <span class="marquee-item"><span class="marquee-dot"></span>Tagliata di Picanha</span>
+    <span class="marquee-item"><span class="marquee-dot"></span>Pulled Pork</span>
+    <span class="marquee-item"><span class="marquee-dot"></span>Carpaccio Pregiato</span>
+    <span class="marquee-item"><span class="marquee-dot"></span>Filosofia Wagyu</span>
+    <span class="marquee-item"><span class="marquee-dot"></span>Soverato · Calabria</span>
+    <span class="marquee-item"><span class="marquee-dot"></span>Taste of Japan</span>
+  </div>
+</div>
+
+<!-- ── CONCEPT ── -->
+<section id="concept" aria-labelledby="concept-title">
+  <div style="max-width:1400px;margin:0 auto;padding:10rem 3rem;display:grid;grid-template-columns:1fr 1fr;gap:6rem;align-items:center;" class="concept-grid">
+    <div>
+      <p class="concept-label reveal">— Il Concetto</p>
+      <h2 id="concept-title" class="concept-title reveal">
+        La filosofia<br>
+        del gusto<br>
+        <em>reinventata</em>
+      </h2>
+      <p class="concept-body reveal">
+        Tanto nasce da una visione audace: fondere la precisione rituale della cucina giapponese con la profondità aromatica delle carni pregiate. Ogni piatto è un dialogo tra Oriente e Occidente, tra il coltello del maestro sushi e la fiamma del braciere.
+      </p>
+      <p class="concept-body reveal">
+        Sushi di carne, Picanha, Pulled Pork e Carpacci d'autore — non si tratta di fusione, ma di <em style="color:var(--crimson-bright);font-style:italic;">elevazione</em>. Un'esperienza multisensoriale a Soverato, nel cuore della Calabria.
+      </p>
+      <div class="concept-stats">
+        <div class="stat-item reveal">
+          <div class="stat-number" data-count="169">0</div>
+          <div class="stat-label">Recensioni</div>
+        </div>
+        <div class="stat-item reveal">
+          <div class="stat-number">4.7</div>
+          <div class="stat-label">Valutazione</div>
+        </div>
+        <div class="stat-item reveal">
+          <div class="stat-number">€30</div>
+          <div class="stat-label">A Persona</div>
+        </div>
+      </div>
+    </div>
+    <div class="concept-visual reveal">
+      <div class="concept-accent-line"></div>
+      <div class="concept-img-wrap" aria-label="Fotografia evocativa del ristorante Tanto"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ── MENU ── -->
+<section id="menu" aria-labelledby="menu-title">
+  <div class="section-header">
+    <span class="section-eyebrow reveal">— La Carta</span>
+    <h2 id="menu-title" class="section-title reveal">Le <em>Eccellenze</em></h2>
+  </div>
+  <div style="max-width:1400px;margin:0 auto;padding:0 3rem;">
+    <div class="menu-grid" role="list">
+
+      <article class="menu-card" role="listitem" tabindex="0" aria-label="Sushi Misto di Carne">
+        <div class="menu-card-inner">
+          <span class="menu-card-num">01</span>
+          <span class="menu-card-jp">肉のすし</span>
+          <h3 class="menu-card-title">Sushi Misto<br>di Carne</h3>
+          <p class="menu-card-desc">L'interpretazione più audace del sushi: tagli pregiati di manzo e maiale, lavorati con tecnica nipponica, serviti su riso al vapore profumato. La tradizione giapponese incontra la materia prima italiana.</p>
+        </div>
+        <div class="menu-card-arrow" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M7 17L17 7M7 7h10v10" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+      </article>
+
+      <article class="menu-card" role="listitem" tabindex="0" aria-label="Tagliata di Picanha">
+        <div class="menu-card-inner">
+          <span class="menu-card-num">02</span>
+          <span class="menu-card-jp">ピカーニャ</span>
+          <h3 class="menu-card-title">Tagliata di<br>Picanha</h3>
+          <p class="menu-card-desc">Il taglio brasiliano per eccellenza, selezionato con cura e grigliato alla perfezione. Crosta croccante, cuore rosaceo, coperta di grasso nobile che scioglie ad ogni morso. Semplicità assoluta.</p>
+        </div>
+        <div class="menu-card-arrow" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M7 17L17 7M7 7h10v10" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+      </article>
+
+      <article class="menu-card wide" role="listitem" tabindex="0" aria-label="Pulled Pork – Il Signature">
+        <div class="menu-card-inner">
+          <span class="menu-card-num">03 — Signature</span>
+          <span class="menu-card-jp">焼き豚</span>
+          <h3 class="menu-card-title">Pulled Pork<br><em style="color:var(--crimson-bright);font-style:italic;">Tanto Style</em></h3>
+          <p class="menu-card-desc">Cottura lenta per ore, fino a quando la carne si scioglie come velluto. Aromi di shiso, salsa teriyaki fatta in casa e zenzero fresco si fondono in un abbraccio caldo e autentico.</p>
+        </div>
+        <div class="menu-card-arrow" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M7 17L17 7M7 7h10v10" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+      </article>
+
+      <article class="menu-card" role="listitem" tabindex="0" aria-label="Carpaccio d'Autore">
+        <div class="menu-card-inner">
+          <span class="menu-card-num">04</span>
+          <span class="menu-card-jp">カルパッチョ</span>
+          <h3 class="menu-card-title">Carpaccio<br>d'Autore</h3>
+          <p class="menu-card-desc">Fettine di carne cruda quasi trasparenti, condite con olio di sesamo tostato, yuzu e scaglie di sale marino. Un antipasto che ridefinisce l'eleganza.</p>
+        </div>
+        <div class="menu-card-arrow" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M7 17L17 7M7 7h10v10" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+      </article>
+
+      <article class="menu-card" role="listitem" tabindex="0" aria-label="Selezione del Giorno">
+        <div class="menu-card-inner">
+          <span class="menu-card-num">05</span>
+          <span class="menu-card-jp">本日のおすすめ</span>
+          <h3 class="menu-card-title">Selezione<br>del Giorno</h3>
+          <p class="menu-card-desc">Ogni serata il nostro chef propone una creazione esclusiva, ispirata ai migliori ingredienti di stagione e alla filosofia wabi-sabi: la bellezza nell'imperfezione effimera.</p>
+        </div>
+        <div class="menu-card-arrow" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M7 17L17 7M7 7h10v10" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<!-- ── FIRE DIVIDER ── -->
+<div id="fire-divider" aria-hidden="true">
+  <canvas id="fire-canvas"></canvas>
+  <p class="fire-text">
+    "La fiamma è <em>il maestro</em>.<br>Il coltello è il pennello."
+  </p>
+</div>
+
+<!-- ── EXPERIENCE ── -->
+<section id="experience" aria-labelledby="exp-title">
+  <div style="max-width:1400px;margin:0 auto;padding:8rem 3rem;display:grid;grid-template-columns:1fr 1fr;gap:5rem;align-items:center;" class="exp-grid">
+    <div class="exp-visual reveal">
+      <div class="exp-img-wrap" aria-label="Immagine dell'atmosfera del ristorante Tanto">
+        <div class="exp-badge">
+          <strong>4.7</strong>
+          <span>Google</span>
+          <span>★★★★★</span>
+        </div>
+      </div>
+    </div>
+    <div class="exp-content">
+      <p class="concept-label reveal">— L'Esperienza</p>
+      <h2 id="exp-title" class="concept-title reveal">
+        Ogni serata<br>
+        è un <em>rituale</em>
+      </h2>
+      <p class="concept-body reveal">
+        Dall'accoglienza calorosa all'impiattamento meticoloso, ogni dettaglio di Tanto è pensato per trasportarti in un'altra dimensione del gusto. Un locale dai toni scuri e avvolgenti, dove il profumo della brace incontra l'eleganza minimalista.
+      </p>
+      <ul class="exp-features">
+        <li class="reveal">Aperto tutte le sere dalle 19:30</li>
+        <li class="reveal">Menu degustazione disponibile su richiesta</li>
+        <li class="reveal">Carta dei vini selezionata e sake autentici</li>
+        <li class="reveal">Prezzo medio €30–40 a persona</li>
+        <li class="reveal">Prenotazione consigliata via TheFork</li>
+      </ul>
+      <div class="hero-actions" style="justify-content:flex-start;margin-top:2.5rem;opacity:1;transform:none;">
+        <a href="https://www.thefork.it/ristorante/tanto-taste-of-japan-soverato-r783945" target="_blank" rel="noopener" class="btn-primary">Prenota un Tavolo</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── REVIEWS ── -->
+<section id="reviews" aria-labelledby="reviews-title">
+  <div class="section-header">
+    <span class="section-eyebrow reveal">— Google Reviews</span>
+    <h2 id="reviews-title" class="section-title reveal">Cosa <em>dicono</em> di noi</h2>
+  </div>
+  <div class="reviews-marquee-wrap">
+    <!-- Row 1 -->
+    <div class="reviews-track" role="list" aria-label="Recensioni dei clienti">
+      <!-- set 1 -->
+      <article class="review-card" role="listitem">
+        <div class="review-stars" aria-label="5 stelle su 5">
+          <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+        </div>
+        <blockquote class="review-text">"Un modo diverso di pensare il sushi, un modo diverso di degustare la carne. Esperienza unica nel suo genere."</blockquote>
+        <cite class="review-author">Cliente Verificato · Google Maps</cite>
+      </article>
+      <article class="review-card" role="listitem">
+        <div class="review-stars" aria-label="5 stelle su 5">
+          <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+        </div>
+        <blockquote class="review-text">"Tutto buonissimo, complimenti anche ad Andrea — ragazzo super gentile e preparato. Torneremo sicuramente!"</blockquote>
+        <cite class="review-author">Cliente Verificato · Google Maps</cite>
+      </article>
+      <article class="review-card" role="listitem">
+        <div class="review-stars" aria-label="5 stelle su 5">
+          <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+        </div>
+        <blockquote class="review-text">"Ottima esperienza, bella accoglienza, posto gradevole. Per me vale assolutamente. Bravi!"</blockquote>
+        <cite class="review-author">Cliente Verificato · Google Maps</cite>
+      </article>
+      <article class="review-card" role="listitem">
+        <div class="review-stars" aria-label="5 stelle su 5">
+          <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+        </div>
+        <blockquote class="review-text">"Il sushi di carne è semplicemente rivoluzionario. Non avevo mai assaggiato qualcosa del genere. Consiglio a tutti!"</blockquote>
+        <cite class="review-author">Cliente Verificato · Google Maps</cite>
+      </article>
+      <!-- duplicate for infinite -->
+      <article class="review-card" role="listitem" aria-hidden="true">
+        <div class="review-stars"><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></div>
+        <blockquote class="review-text">"Un modo diverso di pensare il sushi, un modo diverso di degustare la carne. Esperienza unica nel suo genere."</blockquote>
+        <cite class="review-author">Cliente Verificato · Google Maps</cite>
+      </article>
+      <article class="review-card" role="listitem" aria-hidden="true">
+        <div class="review-stars"><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></div>
+        <blockquote class="review-text">"Tutto buonissimo, complimenti anche ad Andrea — ragazzo super gentile e preparato. Torneremo sicuramente!"</blockquote>
+        <cite class="review-author">Cliente Verificato · Google Maps</cite>
+      </article>
+      <article class="review-card" role="listitem" aria-hidden="true">
+        <div class="review-stars"><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></div>
+        <blockquote class="review-text">"Ottima esperienza, bella accoglienza, posto gradevole. Per me vale assolutamente. Bravi!"</blockquote>
+        <cite class="review-author">Cliente Verificato · Google Maps</cite>
+      </article>
+      <article class="review-card" role="listitem" aria-hidden="true">
+        <div class="review-stars"><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></div>
+        <blockquote class="review-text">"Il sushi di carne è semplicemente rivoluzionario. Non avevo mai assaggiato qualcosa del genere. Consiglio a tutti!"</blockquote>
+        <cite class="review-author">Cliente Verificato · Google Maps</cite>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ── INFO & ORARI ── -->
+<section id="info" aria-labelledby="info-title">
+  <div style="max-width:1400px;margin:0 auto;padding:8rem 3rem;display:grid;grid-template-columns:1.2fr 1fr;gap:6rem;align-items:start;" class="info-grid">
+    <div class="reveal">
+      <div class="info-map">
+        <iframe
+          src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3051!2d16.549!3d38.688!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMzhCNDEnMTkuNiJOIDE2wrAzMic1Ni40IkU!5e0!3m2!1sit!2sit!4v1700000000000"
+          allowfullscreen
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+          title="Tanto – Taste of Japan su Google Maps"
+        ></iframe>
+      </div>
+    </div>
+    <div class="info-content">
+      <span class="section-eyebrow reveal" style="text-align:left;">— Contatti & Orari</span>
+      <h2 id="info-title" class="info-title reveal">Vieni a<br><em style="font-family:var(--font-head);font-style:italic;color:var(--crimson-bright);">trovarci</em></h2>
+
+      <div class="info-row reveal">
+        <div class="info-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="10" r="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div>
+          <div class="info-row-label">Indirizzo</div>
+          <div class="info-row-val">Via Chiarello, 4<br>88068 Soverato (CZ), Calabria</div>
+        </div>
+      </div>
+
+      <div class="info-row reveal">
+        <div class="info-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.81a19.79 19.79 0 01-3.07-8.64A2 2 0 012 1h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.09 8.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div>
+          <div class="info-row-label">Telefono</div>
+          <a href="tel:+393334855797" class="info-row-val" style="color:var(--cream);text-decoration:none;transition:color .3s;" onmouseover="this.style.color='var(--gold)'" onmouseout="this.style.color='var(--cream)'">+39 333 485 5797</a>
+        </div>
+      </div>
+
+      <div class="info-row reveal">
+        <div class="info-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke-linecap="round" stroke-linejoin="round"/><polyline points="12 6 12 12 16 14" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div>
+          <div class="info-row-label">Orari di Apertura</div>
+          <div class="orari-grid">
+            <span class="orari-day">Lunedì</span><span class="orari-time orari-closed">Chiuso</span>
+            <span class="orari-day">Martedì – Domenica</span><span class="orari-time">19:30 – 23:30</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="info-cta-group reveal">
+        <a href="https://www.thefork.it/ristorante/tanto-taste-of-japan-soverato-r783945" target="_blank" rel="noopener" class="btn-primary" style="text-align:center;">Prenota un Tavolo</a>
+        <a href="tel:+393334855797" class="btn-ghost" style="text-align:center;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="vertical-align:middle;margin-right:.5rem;" aria-hidden="true"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.81a19.79 19.79 0 01-3.07-8.64A2 2 0 012 1h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.09 8.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
+          Chiama Ora
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FOOTER ── -->
+<footer>
+  <div class="footer-logo" aria-label="Tanto – Taste of Japan">Tanto</div>
+  <ul class="footer-links" role="list">
+    <li><a href="#concept">Il Concetto</a></li>
+    <li><a href="#menu">Menu</a></li>
+    <li><a href="#info">Contatti</a></li>
+  </ul>
+  <p class="footer-copy">© 2025 Tanto – Taste of Japan · Soverato (CZ)</p>
+</footer>
+
+
+<!-- ════════════════════════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════════════════════════ -->
+<script>
+'use strict';
+
+/* ── LENIS SMOOTH SCROLL ─────────────────────────────── */
+const lenis = new Lenis({
+  duration: 1.35,
+  easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+  direction: 'vertical',
+  smooth: true,
+});
+
+function lenisRaf(time) {
+  lenis.raf(time);
+  requestAnimationFrame(lenisRaf);
+}
+requestAnimationFrame(lenisRaf);
+
+// Feed Lenis into GSAP ScrollTrigger
+gsap.registerPlugin(ScrollTrigger);
+lenis.on('scroll', ScrollTrigger.update);
+gsap.ticker.add(time => lenis.raf(time * 1000));
+gsap.ticker.lagSmoothing(0);
+
+
+/* ── CUSTOM CURSOR ───────────────────────────────────── */
+const cursorDot  = document.getElementById('cursor-dot');
+const cursorRing = document.getElementById('cursor-ring');
+// Init at center so cursor is visible before first mousemove
+let mouseX = window.innerWidth / 2, mouseY = window.innerHeight / 2;
+let ringX = mouseX, ringY = mouseY;
+
+gsap.set(cursorDot,  { x: mouseX, y: mouseY });
+gsap.set(cursorRing, { x: mouseX - 18, y: mouseY - 18 });
+
+document.addEventListener('mousemove', e => {
+  mouseX = e.clientX;
+  mouseY = e.clientY;
+  gsap.to(cursorDot, { x: mouseX, y: mouseY, duration: 0, overwrite: true });
+});
+
+(function animateRing() {
+  ringX += (mouseX - ringX) * .12;
+  ringY += (mouseY - ringY) * .12;
+  cursorRing.style.transform = `translate(${ringX - 18}px, ${ringY - 18}px)`;
+  requestAnimationFrame(animateRing);
+})();
+
+
+/* ── NAV SCROLL EFFECT ───────────────────────────────── */
+const nav = document.getElementById('nav');
+ScrollTrigger.create({
+  start: 'top -80',
+  onEnter: () => nav.classList.add('scrolled'),
+  onLeaveBack: () => nav.classList.remove('scrolled'),
+});
+
+// Nav reveal
+gsap.to('.nav-logo', { opacity: 1, duration: .8, delay: 1.8, ease: 'power2.out' });
+gsap.to('.nav-links a', { opacity: 1, duration: .6, delay: 2, stagger: .1, ease: 'power2.out' });
+gsap.to('.nav-cta', { opacity: 1, duration: .6, delay: 2.4, ease: 'power2.out' });
+
+
+/* ── HERO ANIMATION ──────────────────────────────────── */
+const heroTl = gsap.timeline({ delay: .3 });
+
+heroTl
+  .to('.hero-eyebrow', { opacity: 1, y: 0, duration: 1, ease: 'power3.out' }, 0.2)
+  .to('.hero-title .line span', {
+    y: 0,
+    duration: 1.2,
+    ease: 'power4.out',
+    stagger: .18,
+  }, 0.4)
+  .to('.hero-sub', { opacity: 1, y: 0, duration: 1, ease: 'power3.out' }, 1.2)
+  .to('.hero-actions', { opacity: 1, y: 0, duration: .8, ease: 'power3.out' }, 1.5)
+  .to('.hero-scroll-hint', { opacity: 1, duration: 1, ease: 'power2.out' }, 1.8);
+
+
+/* ── HERO 3D CANVAS (Three.js) ───────────────────────── */
+(function initHeroCanvas() {
+  const canvas = document.getElementById('hero-canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(55, canvas.clientWidth / canvas.clientHeight, 0.1, 100);
+  camera.position.z = 3;
+
+  // Create particles that form smoke/fire cloud
+  const count = 3000;
+  const positions = new Float32Array(count * 3);
+  const colors    = new Float32Array(count * 3);
+  const sizes     = new Float32Array(count);
+
+  const colorCrimson = new THREE.Color('#A31C3F');
+  const colorGold    = new THREE.Color('#C42850');
+  const colorSmoke   = new THREE.Color('#2a1018');
+
+  for (let i = 0; i < count; i++) {
+    const i3 = i * 3;
+    const r  = Math.random() * 2.5;
+    const θ  = Math.random() * Math.PI * 2;
+    const φ  = Math.acos(2 * Math.random() - 1);
+
+    positions[i3]     = r * Math.sin(φ) * Math.cos(θ);
+    positions[i3 + 1] = r * Math.sin(φ) * Math.sin(θ) * 0.6;
+    positions[i3 + 2] = r * Math.cos(φ);
+
+    const t = Math.random();
+    let c;
+    if (t < 0.3) c = colorCrimson;
+    else if (t < 0.5) c = colorGold;
+    else c = colorSmoke;
+
+    colors[i3]     = c.r;
+    colors[i3 + 1] = c.g;
+    colors[i3 + 2] = c.b;
+
+    sizes[i] = Math.random() * 3 + 1;
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geo.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+
+  const mat = new THREE.PointsMaterial({
+    size: 0.04,
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.7,
+    sizeAttenuation: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+
+  const particles = new THREE.Points(geo, mat);
+  scene.add(particles);
+
+  // Ambient light glow using a sphere
+  const glowGeo = new THREE.SphereGeometry(0.8, 32, 32);
+  const glowMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color('#6b1229'),
+    transparent: true,
+    opacity: 0.08,
+  });
+  const glow = new THREE.Mesh(glowGeo, glowMat);
+  scene.add(glow);
+
+  function resize() {
+    const w = canvas.parentElement.clientWidth;
+    const h = canvas.parentElement.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  // Mouse parallax
+  let targetRX = 0, targetRY = 0;
+  document.addEventListener('mousemove', e => {
+    targetRX = (e.clientY / window.innerHeight - 0.5) * 0.4;
+    targetRY = (e.clientX / window.innerWidth  - 0.5) * 0.4;
+  });
+
+  let currentRX = 0, currentRY = 0;
+  const clock = new THREE.Clock();
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const t = clock.getElapsedTime();
+
+    // Slow organic rotation
+    particles.rotation.y = t * 0.04;
+    particles.rotation.x = Math.sin(t * 0.03) * 0.2;
+
+    // Breathe / pulse
+    const scale = 1 + Math.sin(t * 0.6) * 0.04;
+    particles.scale.setScalar(scale);
+
+    // Mouse parallax
+    currentRX += (targetRX - currentRX) * 0.03;
+    currentRY += (targetRY - currentRY) * 0.03;
+    scene.rotation.x = currentRX;
+    scene.rotation.y = currentRY;
+
+    // Animate positions for turbulence
+    const pos = geo.attributes.position;
+    for (let i = 0; i < count; i += 6) {
+      const i3 = i * 3;
+      pos.array[i3 + 1] += Math.sin(t + i) * 0.0005;
+    }
+    pos.needsUpdate = true;
+
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+
+
+/* ── FIRE DIVIDER CANVAS ─────────────────────────────── */
+(function initFireCanvas() {
+  const canvas = document.getElementById('fire-canvas');
+  if (!canvas) return;
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+
+  const scene  = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(60, 2, 0.1, 100);
+  camera.position.z = 2.5;
+
+  const count2 = 1500;
+  const pos2   = new Float32Array(count2 * 3);
+  const col2   = new Float32Array(count2 * 3);
+  const vel    = new Float32Array(count2 * 3);
+
+  for (let i = 0; i < count2; i++) {
+    const i3 = i * 3;
+    pos2[i3]     = (Math.random() - .5) * 8;
+    pos2[i3 + 1] = (Math.random() - .5) * 2 - 1;
+    pos2[i3 + 2] = (Math.random() - .5) * 2;
+    vel[i3]      = (Math.random() - .5) * .002;
+    vel[i3 + 1]  = Math.random() * .015 + .003;
+    vel[i3 + 2]  = 0;
+
+    const t = Math.random();
+    if (t < .5) { col2[i3] = 0.7; col2[i3+1] = 0.1; col2[i3+2] = 0.0; }
+    else         { col2[i3] = 0.9; col2[i3+1] = 0.65; col2[i3+2] = 0.1; }
+  }
+
+  const geo2 = new THREE.BufferGeometry();
+  geo2.setAttribute('position', new THREE.BufferAttribute(pos2, 3));
+  geo2.setAttribute('color',    new THREE.BufferAttribute(col2, 3));
+
+  const mat2 = new THREE.PointsMaterial({
+    size: 0.06,
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.6,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+
+  scene.add(new THREE.Points(geo2, mat2));
+
+  function resize2() {
+    const w = canvas.parentElement.clientWidth;
+    const h = canvas.parentElement.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  resize2();
+  window.addEventListener('resize', resize2);
+
+  function animateFire() {
+    requestAnimationFrame(animateFire);
+    const p = geo2.attributes.position.array;
+    for (let i = 0; i < count2; i++) {
+      const i3 = i * 3;
+      p[i3]     += vel[i3] + (Math.random() - .5) * .003;
+      p[i3 + 1] += vel[i3 + 1];
+      if (p[i3 + 1] > 2) {
+        p[i3]     = (Math.random() - .5) * 8;
+        p[i3 + 1] = -1.5;
+      }
+    }
+    geo2.attributes.position.needsUpdate = true;
+    renderer.render(scene, camera);
+  }
+  animateFire();
+})();
+
+
+/* ── SCROLL REVEAL ───────────────────────────────────── */
+const revealEls = document.querySelectorAll('.reveal');
+revealEls.forEach(el => {
+  gsap.fromTo(el,
+    { opacity: 0, y: 50 },
+    {
+      opacity: 1,
+      y: 0,
+      duration: .9,
+      ease: 'power3.out',
+      scrollTrigger: {
+        trigger: el,
+        start: 'top 88%',
+        toggleActions: 'play none none none',
+      }
+    }
+  );
+});
+
+/* ── COUNTER ANIMATION ───────────────────────────────── */
+document.querySelectorAll('[data-count]').forEach(el => {
+  const target = parseInt(el.dataset.count);
+  ScrollTrigger.create({
+    trigger: el,
+    start: 'top 85%',
+    once: true,
+    onEnter: () => {
+      gsap.to({ val: 0 }, {
+        val: target,
+        duration: 1.8,
+        ease: 'power2.out',
+        onUpdate: function() {
+          el.textContent = Math.round(this.targets()[0].val);
+        }
+      });
+    }
+  });
+});
+
+/* ── CONCEPT SECTION PARALLAX ────────────────────────── */
+gsap.to('.concept-img-wrap', {
+  yPercent: -12,
+  ease: 'none',
+  scrollTrigger: {
+    trigger: '#concept',
+    start: 'top bottom',
+    end: 'bottom top',
+    scrub: 1.5,
+  }
+});
+
+gsap.to('.concept-accent-line', {
+  scaleY: 0,
+  transformOrigin: 'bottom',
+  ease: 'none',
+  scrollTrigger: {
+    trigger: '#concept',
+    start: 'top bottom',
+    end: 'center center',
+    scrub: true,
+  }
+});
+
+/* ── MENU CARDS 3D TILT ──────────────────────────────── */
+document.querySelectorAll('.menu-card').forEach(card => {
+  const inner = card.querySelector('.menu-card-inner');
+
+  card.addEventListener('mousemove', e => {
+    const rect = card.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width  - 0.5;
+    const y = (e.clientY - rect.top)  / rect.height - 0.5;
+    card.style.setProperty('--mx', `${(x + .5) * 100}%`);
+    card.style.setProperty('--my', `${(y + .5) * 100}%`);
+    gsap.to(inner, {
+      rotateY:  x * 8,
+      rotateX: -y * 6,
+      duration: .3,
+      ease: 'power2.out',
+      transformPerspective: 800,
+    });
+  });
+
+  card.addEventListener('mouseleave', () => {
+    gsap.to(inner, {
+      rotateX: 0, rotateY: 0,
+      duration: .6,
+      ease: 'elastic.out(1, 0.4)',
+    });
+  });
+});
+
+/* ── FIRE DIVIDER PARALLAX ───────────────────────────── */
+gsap.to('.fire-text', {
+  yPercent: -30,
+  ease: 'none',
+  scrollTrigger: {
+    trigger: '#fire-divider',
+    start: 'top bottom',
+    end: 'bottom top',
+    scrub: true,
+  }
+});
+
+/* ── LOGO BACKGROUND REMOVAL ────────────────────────── */
+(function removeLogoBg() {
+  const canvas = document.getElementById('logo-canvas');
+  if (!canvas) return;
+  const SIZE = 144; // 2x for retina
+  canvas.width  = SIZE;
+  canvas.height = SIZE;
+  const ctx = canvas.getContext('2d');
+
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.src = './tanto-logo.jpg';
+  img.onload = () => {
+    ctx.drawImage(img, 0, 0, SIZE, SIZE);
+    const data = ctx.getImageData(0, 0, SIZE, SIZE);
+    const px = data.data;
+
+    // Sample top-left corner as background reference color
+    const bgR = px[0], bgG = px[1], bgB = px[2];
+    const threshold = 38; // tolerance
+
+    for (let i = 0; i < px.length; i += 4) {
+      const dr = Math.abs(px[i]   - bgR);
+      const dg = Math.abs(px[i+1] - bgG);
+      const db = Math.abs(px[i+2] - bgB);
+      if (dr + dg + db < threshold * 3) {
+        // soft edge: alpha proportional to proximity
+        const dist = (dr + dg + db) / (threshold * 3);
+        px[i+3] = Math.round(dist * 255);
+      }
+    }
+    ctx.putImageData(data, 0, 0);
+  };
+})();
+
+/* ── HAMBURGER ───────────────────────────────────────── */
+const hamburgerBtn = document.getElementById('hamburger-btn');
+const mobileNav    = document.getElementById('mobile-nav');
+let navOpen = false;
+
+function openMobileNav() {
+  navOpen = true;
+  mobileNav.classList.add('open');
+  hamburgerBtn.setAttribute('aria-expanded', 'true');
+  lenis.stop();
+}
+function closeMobileNav() {
+  navOpen = false;
+  mobileNav.classList.remove('open');
+  hamburgerBtn.setAttribute('aria-expanded', 'false');
+  lenis.start();
+}
+
+hamburgerBtn.addEventListener('click', () => {
+  if (navOpen) closeMobileNav();
+  else openMobileNav();
+});
+
+// Smooth anchor scrolling via Lenis
+document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+  anchor.addEventListener('click', e => {
+    e.preventDefault();
+    const target = document.querySelector(anchor.getAttribute('href'));
+    if (target) lenis.scrollTo(target, { offset: -80, duration: 1.5 });
+  });
+});
+
+/* ── SECTION STAGGER REVEALS (extra flair) ───────────── */
+gsap.utils.toArray('.menu-card').forEach((card, i) => {
+  gsap.fromTo(card,
+    { opacity: 0, y: 60 },
+    {
+      opacity: 1,
+      y: 0,
+      duration: .8,
+      ease: 'power3.out',
+      delay: (i % 2) * 0.12,
+      scrollTrigger: {
+        trigger: card,
+        start: 'top 90%',
+        toggleActions: 'play none none none',
+      }
+    }
+  );
+});
+
+/* ── REVIEWS SECTION PARALLAX FADE EDGES ─────────────── */
+ScrollTrigger.create({
+  trigger: '#reviews',
+  start: 'top 80%',
+  onEnter: () => {
+    gsap.from('#reviews .section-header', {
+      opacity: 0, y: 40, duration: .8, ease: 'power3.out'
+    });
+  }
+});
+
+/* ── GOLDEN RULE LINE ANIMATION ──────────────────────── */
+gsap.to('.section-divider', {
+  scaleY: 1.5,
+  ease: 'none',
+  scrollTrigger: {
+    trigger: '.section-divider',
+    start: 'top bottom',
+    end: 'bottom top',
+    scrub: true,
+  }
+});
+
+</script>
+</body>
+</html>
